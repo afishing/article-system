@@ -2,8 +2,7 @@
 
   <div>
     <el-table
-        :data="articles.filter(data => !search || data.title.includes(search)||data.author.includes(search)
-        ||data.tags.includes(search)||data.category.includes(search))"
+        :data="filteredArticles"
         style="width: 100%">
       <el-table-column
           label="标题"
@@ -40,29 +39,26 @@ export default {
   name:'ArticleSearch',
   data() {
     return {
-      articles: [
-        {
-          id:'',
-          title: '',
-          author: '',
-          content:'',
-          category: '',
-          tags: '',
-          tabloid:'',
-          state:'',
-        },
-      ],
+      articles: [],
       search: ''
     }
   },
-  methods: {
-
+  computed: {
+    filteredArticles() {
+      const keyword = this.search.trim().toLowerCase();
+      if (!keyword) return this.articles;
+      return this.articles.filter(article =>
+        [article.title, article.author, article.tags, article.category]
+          .some(value => String(value || "").toLowerCase().includes(keyword)));
+    }
   },
-  created() {
-    axios.get("api/findAllArticles").then(result=>{
-      // console.log(result.data);
-      this.articles=result.data.articles;
-    })
+  async created() {
+    try {
+      const { data } = await axios.get("api/findAllArticles");
+      this.articles = Array.isArray(data.articles) ? data.articles : [];
+    } catch {
+      this.$message.error("文章列表加载失败，请稍后重试");
+    }
   },
 }
 </script>

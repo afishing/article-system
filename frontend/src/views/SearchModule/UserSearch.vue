@@ -1,7 +1,7 @@
 <template>
 <div>
   <el-table
-      :data="admins.filter(data=>!search||data.username.includes(search)||data.nickName.includes(search))"
+      :data="filteredUsers"
       style="width: 100%">
     <el-table-column
         label="账号"
@@ -25,7 +25,8 @@
     </el-table-column>
     <el-table-column>
       <template slot-scope="scope">
-        <el-button type="danger" @click="collectUser(scope)">关注</el-button>
+        <el-button type="danger" :loading="pendingIds.includes(scope.row.id)"
+                   @click="collectUser(scope.row)">关注</el-button>
       </template>
 
     </el-table-column>
@@ -48,33 +49,51 @@ export default {
   name: "UserSearch",
   data(){
     return{
-      admins:[
-        {
-          id:'',
-        username:'',
-        nickName:'',
-        sex:'',
-        selfTabloid: '',
-        area:'',
-      }
-      ],
+      admins: [],
+      pendingIds: [],
       search:'',
     }
   },
-  created() {
-    axios.get("api/queryAllUsersServlet"
-    ).then(result=>{
-      console.log(result.data.users);
-      this.admins=result.data.users;
-    })
+  computed: {
+    filteredUsers() {
+      const keyword = this.search.trim().toLowerCase();
+      if (!keyword) return this.admins;
+      return this.admins.filter(user => [user.username, user.nickName]
+          .some(value => String(value || "").toLowerCase().includes(keyword)));
+    }
+  },
+  async created() {
+    try {
+      const { data } = await axios.get("api/queryAllUsersServlet");
+      this.admins = Array.isArray(data.users) ? data.users : [];
+    } catch {
+      this.$message.error("用户列表加载失败，请稍后重试");
+    }
   },
   methods:{
-    collectUser(scope) {
-      if (this.$store.state.isLogin) {
-        axios.get('api/userCollect?userId=' + this.$store.state.user.id + "&collectUserId=" + this.admins[scope.$index].id);
-        this.$message.success("关注成功");
-      }else{
+    async collectUser(row) {
+      const { isLogin, user } = this.$store.state;
+      if (!isLogin || !user || !user.id) {
         this.$message.error("用户尚未登录");
+        return;
+      }
+
+      const collectUserId = row.id;
+      if (!collectUserId || this.pendingIds.includes(collectUserId)) return;
+      this.pendingIds.push(collectUserId);
+      try {
+        const { data } = await axios.get("api/userCollect", {
+          params: { userId: user.id, collectUserId }
+        });
+        if (data === true || data === "true") {
+          this.$message.success("关注成功");
+        } else {
+          this.$message.error("关注失败");
+        }
+      } catch {
+        this.$message.error("关注失败，请稍后重试");
+      } finally {
+        this.pendingIds = this.pendingIds.filter(id => id !== collectUserId);
       }
     }
 
