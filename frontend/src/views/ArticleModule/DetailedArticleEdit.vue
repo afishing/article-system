@@ -12,7 +12,11 @@
 </template>
 
 <script>
+import editor from "mavon-editor";
+import "mavon-editor/dist/css/index.css";
+
 export default {
+  components: { mavonEditor: editor.mavonEditor },
   name: "ArticleEdit",
   data() {
     return {
@@ -55,7 +59,6 @@ export default {
             this.assertNotEmpty(this.article.content, "请填写文章内容")
         ) {
           this.showDialog = true;
-          console.log(this.article.content);
         }
       }else{
         this.$message.error('用户尚未登录');
