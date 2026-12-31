@@ -12,11 +12,17 @@
     <!--    <router-link to="/test">测试一下</router-link>-->
     <!--    <router-view/>-->
 
-    <el-container style="height:100%">
-      <el-aside width="150px" style="height:100%">
+    <button class="article-menu-toggle" type="button" aria-controls="article-navigation"
+            :aria-expanded="menuOpen" @click="menuOpen = !menuOpen">
+      <span>{{ $route.meta.name || '文章系统' }}</span>
+      <span><i :class="menuOpen ? 'el-icon-close' : 'el-icon-menu'"></i> {{ menuOpen ? '收起导航' : '展开导航' }}</span>
+    </button>
+    <el-container class="article-layout" style="height:100%">
+      <el-aside id="article-navigation" :class="{ 'menu-open': menuOpen }" width="150px" style="height:100%">
         <el-menu
             :default-active="$route.path"
             :router="true"
+            @select="menuOpen = false"
             class="el-menu-vertical-demo"
             background-color="#545c64"
             text-color="#fff"
@@ -131,21 +137,44 @@
 
 
 export default {
-  name:'IndexView',
-
-
-
-
-
-  methods:{
-
+  name: "IndexView",
+  data() {
+    return { menuOpen: false };
   },
-  components: {}
-
-}
+  watch: {
+    $route() {
+      this.menuOpen = false;
+    }
+  }
+};
 </script>
 
 <style>
+.article-menu-toggle { display: none; }
+@media (max-width: 720px) {
+  .article-menu-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    padding: 14px;
+    background: #545c64;
+    color: white;
+    font: inherit;
+    border: 0;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  .article-layout { flex-direction: column; }
+  .article-layout > #article-navigation {
+    width: 100% !important;
+    display: none;
+    max-height: 55vh;
+  }
+  .article-layout > #article-navigation.menu-open { display: block; }
+  .article-layout > .el-main { padding: 16px 8px; }
+}
+
 /*.el-header, .el-footer {*/
 /*  background-color: #B3C0D1;*/
 /*  color: #333;*/
